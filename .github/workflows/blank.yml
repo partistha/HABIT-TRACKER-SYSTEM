@@ -1,0 +1,171 @@
+#include <iostream>
+#include <string>
+#include <iomanip>
+using namespace std;
+
+
+const string RESET  = "\033[0m";
+const string BOLD   = "\033[1m";
+const string RED    = "\033[31m";
+const string GREEN  = "\033[32m";
+const string YELLOW = "\033[33m";
+const string BLUE   = "\033[34m";
+const string MAG    = "\033[35m";
+const string CYAN   = "\033[36m";
+const string GRAY   = "\033[90m";
+
+void clearScreen() { cout << "\033[2J\033[H"; }
+
+
+struct Habit {
+    string name = "My_Habit";
+    int goalMinutes = 20;
+    int streak = 0;
+    int lastDay = 0;
+};
+
+
+int getInt(const string& prompt, int minv) {
+    int x;
+    cout << prompt;
+    cin >> x;
+    if (x < minv) return getInt(prompt, minv);
+    return x;
+}
+
+void progressBar(int value, int goal, int width = 24) {
+    if (goal <= 0) return;
+    double ratio = (double)value / goal;
+    if (ratio > 1.0) ratio = 1.0;
+    int filled = (int)(ratio * width);
+    cout << "Progress: [";
+    for (int i = 0; i < width; ++i) cout << (i < filled ? '#' : '-');
+    cout << "] " << value << "/" << goal << " min\n";
+}
+
+void badges(int streak) {
+    cout << "Badges: ";
+    if (streak >= 10) cout << YELLOW << "🏆 10+ days " << RESET;
+    else if (streak >= 7) cout << GREEN << "✨ 7 days " << RESET;
+    else if (streak >= 3) cout << BLUE << "✅ 3 days " << RESET;
+    else if (streak >= 1) cout << MAG << "🌟 Started " << RESET;
+    else cout << GRAY << "— none yet —" << RESET;
+    cout << "\n";
+}
+
+void showPlant(int streak) {
+    cout << "\n" << BOLD << "Your Plant:" << RESET << "\n";
+    if (streak <= 0)       cout << GRAY   << "   (no plant yet)\n\n" << RESET;
+    else if (streak == 1)  cout << GREEN  << "    🌱  seed planted\n\n" << RESET;
+    else if (streak <= 3)  cout << GREEN  << "    🌿  sprout growing\n\n" << RESET;
+    else if (streak <= 6)  cout << GREEN  << "    🌵  sturdy sapling\n\n" << RESET;
+    else if (streak <=10)  cout << GREEN  << "    🌴  young tree\n\n" << RESET;
+    else                   cout << GREEN  << "    🌳  big healthy tree!\n\n" << RESET;
+}
+
+void rule(int w=40) { for(int i=0;i<w;i++) cout << "-"; cout << "\n"; }
+
+void header(const string& title) {
+    rule();
+    cout << BOLD << title << RESET << "\n";
+    rule();
+}
+
+void confetti() { cout << YELLOW << "\n★ ☆ ✦  Great job!  ✦ ☆ ★\n" << RESET; }
+
+void logToday(Habit &h) {
+    clearScreen();
+    header("LOG TODAY");
+
+    int day = getInt("Enter today's day number (1,2,3,...): ", 1);
+    int mins = getInt("Enter minutes completed today: ", 0);
+
+    cout << "\n"; 
+    progressBar(mins, h.goalMinutes);
+
+    if (mins >= h.goalMinutes) {
+        if (h.lastDay == 0 || day == h.lastDay + 1) {
+            h.streak++;
+            cout << GREEN << "🔥 Streak maintained! Streak = " << h.streak << RESET << "\n";
+            h.lastDay = day;
+            confetti();
+        } else if (day > h.lastDay + 1) {
+            h.streak = 1;
+            cout << YELLOW << "😞 Missed days. New streak = 1\n" << RESET;
+            h.lastDay = day;
+        } else {
+            cout << CYAN << "ℹ Past/duplicate day logged. Streak unchanged.\n" << RESET;
+        }
+    } else {
+        if (day > h.lastDay) {
+            h.streak = 0;
+            cout << RED << "Goal not met. Streak reset.\n" << RESET;
+            h.lastDay = day;
+        } else {
+            cout << GRAY << "Logged below goal for an old day (streak unchanged).\n" << RESET;
+        }
+    }
+
+    showPlant(h.streak);
+    cout << GRAY << "(Press Enter to continue)" << RESET;
+    cin.ignore();
+    cin.get();
+}
+
+void setHabit(Habit &h) {
+    clearScreen();
+    header("SET HABIT");
+    cout << "Enter new habit name (no spaces): ";
+    cin >> h.name;
+    h.goalMinutes = getInt("Enter daily goal minutes: ", 1);
+    cout << GREEN << "✅ Habit updated!\n" << RESET;
+    cin.ignore();
+    cin.get();
+}
+
+void resetHabit(Habit &h) {
+    clearScreen();
+    header("RESET");
+    h.streak = 0;
+    h.lastDay = 0;
+    cout << YELLOW << "Progress reset.\n" << RESET;
+    cin.ignore();
+    cin.get();
+}
+
+void showStatus(const Habit& h) {
+    clearScreen();
+    header("HABIT STATUS");
+    cout << "Habit Name     : " << h.name << "\n";
+    cout << "Daily Goal     : " << h.goalMinutes << " minutes\n";
+    cout << "Current Streak : " << h.streak << "\n";
+    cout << "Last Logged Day: " << h.lastDay << "\n";
+    badges(h.streak);
+    showPlant(h.streak);
+    cin.ignore();
+    cin.get();
+}
+
+int main() {
+    Habit h;
+
+    while (true) {
+        clearScreen();
+        cout << BOLD << BLUE << "======== HABIT TRACKER 🌱 ========\n" << RESET;
+        cout << "1) Show Status\n";
+        cout << "2) Log Today's Habit\n";
+        cout << "3) Change Habit & Goal\n";
+        cout << "4) Reset Progress\n";
+        cout << "5) Exit\n";
+        cout << "Choose: ";
+        int ch;
+        cin >> ch;
+
+        if (ch == 1) showStatus(h);
+        else if (ch == 2) logToday(h);
+        else if (ch == 3) setHabit(h);
+        else if (ch == 4) resetHabit(h);
+        else if (ch == 5) { cout << GREEN << "Goodbye! Keep growing 🌱\n" << RESET; break; }
+    }
+    return 0;
+}
